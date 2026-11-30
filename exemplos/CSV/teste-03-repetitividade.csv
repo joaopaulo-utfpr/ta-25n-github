@@ -1,0 +1,16 @@
+﻿TAG: TESTE-CSV-03
+DATA: 16/11/2026
+FAIXA CALIBRADA: 0 a 100 °C
+TOLERÂNCIA: 0,5 °C
+PROCEDIMENTO: TESTE DE SOFTWARE - DADOS FICTÍCIOS
+RELATÓRIO: EXEMPLO-FICTICIO-TESTE-CSV-03
+Ponto;Sentido;Referência (°C);Indicado (°C);Nominal;Crit. Aceit.;Erro original
+1;Subida;0,0000;-0,0100;;;
+2;Subida;0,0000;0,0000;;;
+3;Subida;0,0000;0,0100;;;
+4;Subida;50,0000;50,0200;;;
+5;Subida;50,0000;50,0400;;;
+6;Subida;50,0000;50,0600;;;
+7;Subida;100,0000;99,9700;;;
+8;Subida;100,0000;100,0000;;;
+9;Subida;100,0000;100,0300;;;

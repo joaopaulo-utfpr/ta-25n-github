@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Central de aferições do Presys TA-25N: importação de relatórios, análise de desvios, gráficos, histórico e emissão de relatórios.">
+  <title>TA-25N LAB · Central de aferições</title>
+  <link rel="icon" type="image/png" href="logo-ta25n.png">
+  <link rel="stylesheet" href="assets/css/styles.css">
+<link rel="stylesheet" href="assets/css/ajuda.css">
+
+  <style id="report-style">
+    /* Documento A4 — usado na impressão e na exportação em PDF. */
+    .report-paper {
+      width: 210mm;
+      min-height: 297mm;
+      margin: 0 auto;
+      background: #fff;
+      color: #1b2b36;
+      font-family: "Segoe UI", Arial, sans-serif;
+      font-size: 9.4pt;
+      line-height: 1.45;
+      padding: 14mm 13mm 12mm;
+      box-sizing: border-box;
+      box-shadow: 0 16px 40px rgba(15, 40, 55, 0.16);
+      border: 1px solid #d7e1e8;
+    }
+    .report-paper * { box-sizing: border-box; }
+    .report-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 18px;
+      border-bottom: 2.5px solid #0b6e99;
+      padding-bottom: 10px;
+      margin-bottom: 12px;
+    }
+    .report-brand { display: flex; align-items: center; gap: 12px; min-height: 54px; }
+    .report-logo { max-width: 150px; max-height: 62px; object-fit: contain; }
+    .report-logo-fallback {
+      width: 52px; height: 52px; border-radius: 8px; background: #0b6e99; color: #fff;
+      display: flex; align-items: center; justify-content: center; font-size: 21px; font-weight: 800;
+      flex: 0 0 auto;
+    }
+    .report-lab-name { font-size: 11.5pt; font-weight: 800; color: #0b3b53; letter-spacing: .2px; }
+    .report-lab-sub { font-size: 7.4pt; color: #607888; margin-top: 2px; }
+    .report-title { text-align: right; flex: 0 0 auto; }
+    .report-title h1 { margin: 0; font-size: 13.8pt; color: #0b3b53; letter-spacing: .2px; }
+    .report-title .report-number { font-size: 8.7pt; color: #4a6170; margin-top: 3px; font-weight: 600; }
+    .report-title .report-date { font-size: 7.6pt; color: #6c8291; margin-top: 1px; }
+    .report-badge {
+      display: inline-flex; align-items: center; gap: 4px; margin-top: 5px;
+      padding: 2px 7px; border-radius: 20px; font-size: 6.7pt; font-weight: 700;
+      letter-spacing: .4px; text-transform: uppercase; color: #0b7659; background: #e6f7f1;
+      border: 1px solid #bde7da;
+    }
+    .report-badge.fail { color: #9d2c2c; background: #fdf0ef; border-color: #f0c3c0; }
+    .report-badge.warn { color: #825d0a; background: #fff8e8; border-color: #efdaa4; }
+    .report-section { margin-top: 12px; page-break-inside: avoid; }
+    .report-section h2 {
+      font-size: 9.7pt; color: #0b3b53; margin: 0 0 5px;
+      border-left: 3px solid #17a98b; padding-left: 7px; letter-spacing: .15px;
+    }
+    .report-section h2 span { color: #6a8594; font-weight: 500; margin-left: 5px; font-size: 7.8pt; }
+    .report-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; border: 1px solid #d8e3ea; }
+    .report-field { padding: 5px 7px; border-right: 1px solid #e4ecf1; border-bottom: 1px solid #e4ecf1; min-height: 35px; }
+    .report-field:nth-child(4n) { border-right: 0; }
+    .report-field .k { display: block; font-size: 6.5pt; text-transform: uppercase; letter-spacing: .5px; color: #6c8291; }
+    .report-field .v { display: block; font-size: 8.6pt; color: #1b2b36; font-weight: 600; word-break: break-word; }
+    .report-field.span-2 { grid-column: span 2; }
+    .report-field.span-4 { grid-column: span 4; }
+    .report-table { width: 100%; border-collapse: collapse; font-size: 7.8pt; }
+    .report-table th {
+      background: #0b3b53; color: #fff; font-weight: 600; text-align: left;
+      padding: 4.5px 5px; border: 1px solid #0b3b53; font-size: 6.9pt;
+      text-transform: uppercase; letter-spacing: .25px;
+    }
+    .report-table td { padding: 3.6px 5px; border: 1px solid #d8e3ea; vertical-align: middle; }
+    .report-table tbody tr:nth-child(even) td { background: #f7fafc; }
+    .report-table .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .report-table .center { text-align: center; }
+    .report-table tr.row-fail td { background: #fdf0ef !important; color: #9d2c2c; }
+    .report-table tr.row-warn td { background: #fff8e8 !important; }
+    .report-pill { display: inline-block; padding: 1px 6px; border-radius: 9px; font-size: 6.6pt; font-weight: 700; white-space: nowrap; }
+    .report-pill.pass { background: #e3f6ef; color: #0b7659; }
+    .report-pill.fail { background: #fbe5e4; color: #a32b2b; }
+    .report-pill.warn { background: #fff0cf; color: #8b5e00; }
+    .report-pill.na { background: #eef2f5; color: #617482; }
+    .report-value-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
+    .report-value-chip {
+      border: 1px solid #dce7ee; border-radius: 4px; padding: 4px 5px; background: #f8fbfd;
+      text-align: center; font-variant-numeric: tabular-nums;
+    }
+    .report-value-chip span { display: block; font-size: 6.2pt; color: #7b8f9d; text-transform: uppercase; letter-spacing: .3px; }
+    .report-value-chip strong { display: block; font-size: 8pt; color: #173042; margin-top: 1px; }
+    .report-summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .report-summary .box { border: 1px solid #d8e3ea; border-radius: 4px; padding: 6px 8px; background: #f8fbfd; }
+    .report-summary .box .k { font-size: 6.5pt; text-transform: uppercase; letter-spacing: .5px; color: #6c8291; }
+    .report-summary .box .v { font-size: 10.5pt; font-weight: 800; color: #0b3b53; margin-top: 1px; }
+    .report-summary .box .s { font-size: 6.7pt; color: #6c8291; }
+    .report-decision {
+      margin-top: 8px; padding: 7px 9px; border-radius: 4px;
+      border: 1px solid #bfe5d8; background: #eefaf5; font-size: 8.3pt;
+    }
+    .report-decision.fail { border-color: #f0c3c0; background: #fdf1f0; }
+    .report-decision.warn { border-color: #f0daa4; background: #fff9ec; }
+    .report-decision strong { color: #0b3b53; }
+    .report-chart-grid { display: grid; grid-template-columns: 1fr; gap: 8px; align-items: stretch; }
+    .report-page-break { page-break-before: always; }
+    .report-chart { border: 1px solid #d8e3ea; border-radius: 4px; padding: 4px; background: #fff; }
+    .report-chart-title { font-size: 6.9pt; font-weight: 700; color: #4a6170; text-transform: uppercase; letter-spacing: .4px; padding: 2px 4px 0; }
+    .report-chart-empty { padding: 30px; text-align: center; font-size: 7.8pt; color: #6c8291; }
+    .report-note { font-size: 7.2pt; color: #5e7483; margin-top: 4px; line-height: 1.4; }
+    .report-conclusion {
+      font-size: 8.4pt; line-height: 1.6; border: 1px solid #d8e3ea; border-radius: 4px;
+      padding: 8px 10px; background: #fbfdfe; color: #263e4d;
+    }
+    .report-conclusion p { margin: 0 0 5px; }
+    .report-conclusion p:last-child { margin-bottom: 0; }
+    .report-signatures { display: grid; grid-template-columns: 1fr 1fr; gap: 26px; margin-top: 25px; page-break-inside: avoid; }
+    .report-signature { border-top: 1px solid #5b7280; padding-top: 4px; font-size: 7.6pt; color: #4a6170; }
+    .report-signature strong { display: block; color: #1b2b36; font-size: 8.3pt; }
+    .report-footer {
+      margin-top: 20px; border-top: 1px solid #d8e3ea; padding-top: 5px;
+      display: flex; justify-content: space-between; gap: 12px;
+      font-size: 6.6pt; color: #7b8f9d;
+    }
+    .report-empty { padding: 70px 30px; text-align: center; color: #6c8291; }
+    .report-demo-note {
+      margin-bottom: 10px; padding: 5px 8px; border-radius: 3px;
+      border: 1px solid #efdaa4; background: #fff9ec; color: #7d5c0b; font-size: 7.2pt;
+    }
+
+    @media print {
+      @page { size: A4 portrait; margin: 12mm 11mm 11mm; }
+      html, body { background: #fff !important; }
+      body { margin: 0 !important; }
+      .sidebar, .topbar, .banner, .report-toolbar, .report-tip, .page-intro,
+      .toast-stack, .modal-backdrop, .report-select-wrap { display: none !important; }
+      .main { margin: 0 !important; }
+      .content { max-width: none !important; padding: 0 !important; }
+      .view { display: none !important; }
+      #view-relatorio { display: block !important; }
+      .report-paper {
+        width: auto !important; min-height: 0 !important;
+        margin: 0 !important; padding: 0 !important;
+        border: 0 !important; box-shadow: none !important;
+      }
+      .report-section { page-break-inside: avoid; }
+      .report-table { page-break-inside: auto; }
+      .report-table tr { page-break-inside: avoid; }
+      .report-signatures { page-break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="brand-mark">
+        <img src="logo-ta25n.png" alt="Calibrador TA-25N" width="1536" height="1024" decoding="async">
+      </div>
+      <div class="brand-text">
+        <strong>TA-25N LAB</strong>
+        <span>Central de aferições</span>
+      </div>
+    </div>
+
+    <nav class="nav" aria-label="Navegação principal">
+      <button class="nav-item active" data-view="dashboard" type="button">
+        <span class="nav-icon">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 13h6V4H4v9zm0 7h6v-4H4v4zm10 0h6v-9h-6v9zm0-16v4h6V4h-6z" stroke-linejoin="round"/></svg>
+        </span>
+        <span>Painel</span>
+      </button>
+      <button class="nav-item" data-view="importar" type="button">
+        <span class="nav-icon">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </span>
+        <span>Importar relatórios</span>
+      </button>
+      <button class="nav-item" data-view="analise" type="button">
+        <span class="nav-icon">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19V5m0 14h16M7 15l4-5 3 2 5-7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </span>
+        <span>Análise de desvios</span>
+      </button>
+      <button class="nav-item" data-view="graficos" type="button">
+        <span class="nav-icon">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20V4m0 16h17" stroke-linecap="round"/><rect x="7" y="11" width="3" height="6" rx="1"/><rect x="12" y="7" width="3" height="10" rx="1"/><rect x="17" y="13" width="3" height="4" rx="1"/></svg>
+        </span>
+        <span>Gráficos</span>
+      </button>
+      <button class="nav-item" data-view="historico" type="button">
+        <span class="nav-icon">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 7v5l3 2" stroke-linecap="round"/></svg>
+        </span>
+        <span>Histórico</span>
+      </button>
+      <button class="nav-item" data-view="relatorio" type="button">
+        <span class="nav-icon">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 3h7l4 4v14H7z" stroke-linejoin="round"/><path d="M14 3v5h4M10 12h5M10 16h5" stroke-linecap="round"/></svg>
+        </span>
+        <span>Relatórios</span>
+      </button>
+    <button class="nav-item" type="button" data-view="laboratorio"><span>Ferramentas do laboratório</span></button>
+</nav>
+
+    <div class="sidebar-equipment">
+      <div class="eq-label">Equipamento de origem</div>
+      <div class="eq-name">Presys TA-25N</div>
+      <div class="eq-spec">Bloco seco · −25 a 155 °C</div>
+      <div class="eq-spec">Resolução 0,01 °C · estabilidade ±0,02 °C</div>
+      <div class="eq-tags"><span>PDF</span><span>CSV</span><span>USB</span><span>Ethernet</span></div>
+    </div>
+
+    <div class="sidebar-foot">
+      <span class="dot"></span>
+      <span id="sidebarStorage">Base local · v2.0</span>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="topbar-title">
+        <button class="icon-btn menu-btn" id="menuToggle" type="button" aria-label="Abrir menu">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16" stroke-linecap="round"/></svg>
+        </button>
+        <div>
+          <h1 id="pageTitle">Painel</h1>
+          <p id="pageSubtitle">Visão geral das aferições realizadas no TA-25N.</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <span class="save-status" id="saveStatus">Dados salvos neste navegador</span>
+        <button class="btn btn-ghost" id="btnHistoryTop" type="button">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 7v5l3 2" stroke-linecap="round"/></svg>
+          Histórico
+        </button>
+        <button class="btn btn-primary" id="btnImportTop" type="button">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 4v10m0 0l-4-4m4 4l4-4M5 18v2h14v-2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Importar relatório
+        </button>
+      </div>
+    </header>
+
+    <main class="content">
+      <!-- ============================ PAINEL ============================ -->
+      <section class="view active" id="view-dashboard">
+        <div class="page-intro">
+          <div>
+            <span class="eyebrow">Painel de controle</span>
+            <h2>Visão geral das aferições</h2>
+            <p id="dashboardIntroText">Acompanhe a conformidade, os instrumentos cadastrados e as últimas aferições.</p>
+          </div>
+          <div class="intro-actions">
+            <label class="compact-field">
+              <span>Período</span>
+              <select id="dashboardPeriod">
+                <option value="365">Últimos 12 meses</option>
+                <option value="90">Últimos 90 dias</option>
+                <option value="30">Últimos 30 dias</option>
+                <option value="all">Todo o histórico</option>
+              </select>
+            </label>
+          </div>
+        </div>
+
+        <div class="notice notice-demo hidden" id="demoBanner">
+          <span class="notice-icon">i</span>
+          <div class="notice-copy">
+            <strong>Base de demonstração</strong>
+            <span>Os indicadores estão preenchidos com aferições de exemplo. Importe um relatório do TA-25N para iniciar a base real.</span>
+          </div>
+          <div class="notice-actions">
+            <button class="btn btn-small btn-ghost" id="btnRemoveDemo" type="button">Remover exemplos</button>
+            <button class="btn btn-small btn-primary" id="btnImportDemoBanner" type="button">Importar relatório</button>
+          </div>
+        </div>
+
+        <div class="kpi-grid" id="dashboardKpis"></div>
+
+        <div class="dashboard-grid dashboard-grid-top">
+          <div class="card chart-card dashboard-chart-wide">
+            <div class="card-head">
+              <div>
+                <h2>Aferições por mês</h2>
+                <p>Volume de ensaios conformes e não conformes no período.</p>
+              </div>
+              <span class="badge badge-soft" id="dashboardPeriodBadge">12 meses</span>
+            </div>
+            <div class="chart-box chart-h-270"><canvas id="dashboardMonthly" aria-label="Aferições por mês" role="img"></canvas></div>
+          </div>
+          <div class="card chart-card">
+            <div class="card-head">
+              <div>
+                <h2>Conformidade</h2>
+                <p>Proporção de aferições conformes no período.</p>
+              </div>
+              <span class="badge badge-soft">meta ≥ 95%</span>
+            </div>
+            <div class="chart-box donut-chart"><canvas id="dashboardCompliance" aria-label="Conformidade das aferições" role="img"></canvas></div>
+            <div class="donut-footer" id="dashboardComplianceFoot"></div>
+          </div>
+        </div>
+
+        <div class="dashboard-grid dashboard-grid-bottom">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2>Últimas aferições</h2>
+                <p>Relatórios mais recentes recebidos do equipamento.</p>
+              </div>
+              <button class="link-btn" data-go="historico" type="button">Ver histórico completo</button>
+            </div>
+            <div id="dashboardRecent"></div>
+          </div>
+          <div class="card attention-card">
+            <div class="card-head">
+              <div>
+                <h2>Atenção necessária</h2>
+                <p>Instrumentos com a última aferição não conforme.</p>
+              </div>
+              <span class="badge badge-fail" id="attentionCount">0</span>
+            </div>
+            <div id="dashboardAttention"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================ IMPORTAÇÃO ============================ -->
+      <section class="view" id="view-importar">
+        <div class="page-intro">
+          <div>
+            <span class="eyebrow">Entrada de dados</span>
+            <h2>Importar relatório de aferição</h2>
+            <p>Receba o PDF emitido pelo TA-25N ou uma tabela CSV do data logger, confira a leitura e salve no histórico.</p>
+          </div>
+          <div class="import-steps" aria-label="Etapas da importação">
+            <span class="import-step active" id="stepUpload"><b>1</b> Arquivo</span>
+            <span class="import-step" id="stepReview"><b>2</b> Conferência</span>
+            <span class="import-step" id="stepDone"><b>3</b> Histórico</span>
+          </div>
+        </div>
+
+        <div class="import-layout">
+          <div class="card upload-card">
+            <div class="card-head">
+              <div>
+                <h2>Arquivo do equipamento</h2>
+                <p>PDF do relatório, CSV do logger, TXT ou JSON de backup.</p>
+              </div>
+              <span class="badge badge-soft">PDF · CSV · TXT · JSON</span>
+            </div>
+
+            <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Selecionar ou arrastar relatório">
+              <div class="drop-icon">
+                <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 16V5m0 0L7.5 9.5M12 5l4.5 4.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 15v3a2 2 0 002 2h10a2 2 0 002-2v-3" stroke-linecap="round"/></svg>
+              </div>
+              <strong>Arraste o relatório para cá</strong>
+              <span>ou clique para selecionar o arquivo</span>
+              <small>O arquivo é lido no navegador e não é enviado para a internet.</small>
+            </div>
+            <input type="file" id="fileInput" accept=".pdf,.csv,.txt,.tsv,.json" hidden>
+
+            <div class="file-selected hidden" id="selectedFile">
+              <div class="file-type" id="selectedFileType">PDF</div>
+              <div class="file-meta">
+                <strong id="selectedFileName">—</strong>
+                <span id="selectedFileSize">—</span>
+              </div>
+              <button class="icon-btn" id="btnClearFile" type="button" aria-label="Remover arquivo selecionado">×</button>
+            </div>
+
+            <div class="upload-actions">
+              <button class="btn btn-primary btn-process" id="btnProcess" type="button" disabled>
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M5 12l4 4L19 6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                Processar relatório
+              </button>
+              <button class="btn btn-ghost" id="btnDemoFile" type="button">Usar arquivo de exemplo</button>
+            </div>
+            <p class="privacy-note">
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l7 3v5c0 4.5-2.8 7.9-7 10-4.2-2.1-7-5.5-7-10V6l7-3z" stroke-linejoin="round"/><path d="M9.5 12l1.8 1.8 3.4-3.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              Leitura local · o PDF original fica armazenado neste navegador para consulta.
+            </p>
+          </div>
+
+          <div class="card source-card">
+            <div class="card-head">
+              <div>
+                <h2>Identificação da origem</h2>
+                <p>Informações que acompanham o relatório importado.</p>
+              </div>
+            </div>
+            <div class="form-grid cols-2">
+              <label class="field"><span>Equipamento de origem</span>
+                <select id="importEquipment">
+                  <option value="Presys TA-25N">Presys TA-25N</option>
+                  <option value="Presys TA-35N">Presys TA-35N</option>
+                  <option value="Presys TA-50N">Presys TA-50N</option>
+                  <option value="Presys T-25N">Presys T-25N</option>
+                  <option value="Outro calibrador">Outro calibrador</option>
+                </select>
+              </label>
+              <label class="field"><span>Nº de série do equipamento</span><input id="importEquipmentSerial" type="text" placeholder="084.01.22"></label>
+              <label class="field"><span>Data da calibração *</span><input id="importDate" type="date" required aria-required="true"></label>
+              <label class="field"><span>TAG do instrumento</span><input id="importTag" type="text" placeholder="TT-101" autocomplete="off"></label>
+            </div>
+            <div class="source-hint" id="importHint">
+              <span class="hint-dot"></span>
+              A TAG e a data são preenchidas automaticamente quando o relatório as contém. Confira antes de processar.
+            </div>
+
+            <div class="bridge-zone">
+              <div class="bridge-head">
+                <div>
+                  <strong>Coletar da pasta local</strong>
+                  <span>Recebimento recorrente via <code>iniciar.bat</code></span>
+                </div>
+                <span class="bridge-status" id="bridgeStatus">verificando…</span>
+              </div>
+              <div class="bridge-row">
+                <select id="bridgeSelect" disabled>
+                  <option>Nenhum arquivo disponível</option>
+                </select>
+                <button class="btn btn-ghost btn-small" id="btnBridgeRefresh" type="button" aria-label="Atualizar pasta local">Atualizar</button>
+              </div>
+              <button class="btn btn-ghost btn-small bridge-import" id="btnBridgeImport" type="button" disabled>Coletar arquivo selecionado</button>
+              <small id="bridgeHint">Coloque os relatórios na pasta <code>entrada/</code> e inicie pelo <code>iniciar.bat</code>.</small>
+            </div>
+
+
+          </div>
+        </div>
+
+        <div class="card preview-card hidden" id="previewSection">
+          <div class="preview-head">
+            <div>
+              <span class="eyebrow">Etapa 02 · conferência</span>
+              <h2>Prévia da aferição</h2>
+              <p id="previewSubtitle">Confira os dados encontrados antes de salvar.</p>
+            </div>
+            <div class="preview-actions">
+              <button class="btn btn-ghost" id="btnDiscardPreview" type="button">Descartar</button>
+              <button class="btn btn-primary" id="btnSaveImport" type="button">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M5 12l4 4L19 6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                Salvar aferição no histórico
+              </button>
+            </div>
+          </div>
+          <div id="previewBody"></div>
+        </div>
+      </section>
+
+      <!-- ============================ ANÁLISE ============================ -->
+      <section class="view" id="view-analise">
+        <div class="page-intro">
+          <div>
+            <span class="eyebrow">Análise metrológica</span>
+            <h2>Desvios e conformidade</h2>
+            <p>Compare os valores encontrados com a referência, calcule os desvios e identifique os pontos fora dos limites.</p>
+          </div>
+          <label class="compact-field select-record hidden" id="analysisRecordField">
+            <span>Aferição analisada</span>
+            <select id="analysisRecordSelect" class="js-record-select"></select>
+          </label>
+        </div>
+
+        <div class="session-strip" id="analysisSessionStrip"></div>
+        <div id="analysisDetails" class="hidden">
+        <div class="stat-grid" id="analysisStats"></div>
+
+        <div class="analysis-layout">
+          <div class="card analysis-table-card">
+            <div class="card-head">
+              <div>
+                <h2>Resultados por ponto</h2>
+                <p id="analysisTableSubtitle">Desvio = valor encontrado − valor de referência.</p>
+              </div>
+              <span class="badge badge-soft" id="analysisUnitBadge">°C</span>
+            </div>
+            <div id="analysisTable"></div>
+            <div class="analysis-table-foot" id="analysisTableFoot"></div>
+          </div>
+
+          <aside class="analysis-side">
+            <div class="card">
+              <div class="card-head ta-help-section-head">
+                <div>
+                  <h2>Critério de aceitação</h2>
+                  <p>Ajuste a tolerância aplicada a esta aferição.</p>
+                </div>
+                <button type="button" class="ta-help-button" data-help-topic="criteria" aria-label="Ajuda: critério de aceitação" aria-haspopup="dialog" aria-controls="ta-help-dialog" title="Ajuda: critério de aceitação">?</button>
+              </div>
+              <div class="form-grid cols-1">
+                <label class="field"><span>Modo da tolerância</span>
+                  <select id="analysisToleranceMode">
+                    <option value="percent_fs">% do span (legado)</option><option value="percent_span">% do span</option><option value="percent_full_scale">% do fundo de escala informado</option>
+                    <option value="percent_reading">% da leitura</option>
+                    <option value="absolute">Valor absoluto</option>
+                  </select>
+                </label>
+                <label class="field"><span>Valor da tolerância</span>
+                  <div class="input-unit">
+                    <input id="analysisToleranceValue" type="number" step="0.001" min="0">
+                    <span id="analysisToleranceUnit">%</span>
+                  </div>
+                </label>
+              </div>
+              <div class="criterion-summary" id="analysisCriterion"></div>
+              <div id="analysisDecision"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h2>Leitura metrológica</h2>
+                  <p>Interpretação automática dos resultados.</p>
+                </div>
+              </div>
+              <div class="narrative" id="analysisNarrative"></div>
+            </div>
+          </aside>
+        </div>
+
+
+        <details class="card advanced-panel" id="advancedPanel">
+          <summary class="ta-help-summary">
+            <span>Análise metrológica avançada</span>
+            <small>tendência, histerese, repetitividade e orçamento de incerteza</small>
+          <button type="button" class="ta-help-button" data-help-topic="advanced" aria-label="Ajuda: análise metrológica avançada" aria-haspopup="dialog" aria-controls="ta-help-dialog" title="Ajuda: análise metrológica avançada">?</button></summary>
+          <div id="advancedAnalysis"></div>
+        </details>
+        
+        </div>
+      </section>
+
+      <!-- ============================ GRÁFICOS ============================ -->
+      <section class="view" id="view-graficos">
+        <div class="page-intro">
+          <div>
+            <span class="eyebrow">Visualização</span>
+            <h2>Gráficos de desempenho</h2>
+            <p>Explore o comportamento do instrumento no ponto, a tendência histórica e a conformidade da base.</p>
+          </div>
+          <label class="compact-field select-record">
+            <span>Aferição para o gráfico de desvio</span>
+            <select id="chartRecordSelect" class="js-record-select"></select>
+          </label>
+        </div>
+
+        <div class="charts-grid">
+          <div class="card chart-card chart-wide">
+            <div class="card-head">
+              <div>
+                <h2>1. Desvio por ponto de temperatura</h2>
+                <p>Eixo X: temperatura de referência. Eixo Y: desvio encontrado.</p>
+              </div>
+              <span class="badge badge-soft" id="chartDeviationBadge">—</span>
+            </div>
+            <div class="chart-box chart-h-330"><canvas id="deviationChart" aria-label="Desvio por ponto de temperatura" role="img"></canvas></div>
+            <div class="chart-legend-note">
+              <span><i class="legend-dot pass"></i>Conforme</span>
+              <span><i class="legend-dot warn"></i>Atenção</span>
+              <span><i class="legend-dot fail"></i>Não conforme</span>
+              <span><i class="legend-band"></i>Faixa de tolerância</span>
+            </div>
+          </div>
+
+          <div class="card chart-card">
+            <div class="card-head">
+              <div>
+                <h2>3. Conformidade</h2>
+                <p>Aferições conformes e não conformes na base.</p>
+              </div>
+            </div>
+            <div class="chart-box donut-chart chart-h-260"><canvas id="complianceChart" aria-label="Conformidade das aferições" role="img"></canvas></div>
+            <div class="compliance-numbers" id="complianceNumbers"></div>
+          </div>
+
+          <div class="card chart-card chart-wide">
+            <div class="card-head">
+              <div>
+                <h2>2. Evolução histórica</h2>
+                <p>Desvios do mesmo instrumento em diferentes datas.</p>
+              </div>
+              <label class="compact-field inline-select">
+                <span>Instrumento</span>
+                <select id="historyTagSelect"></select>
+              </label>
+            </div>
+            <div class="chart-box chart-h-310"><canvas id="evolutionChart" aria-label="Evolução histórica dos desvios" role="img"></canvas></div>
+            <div class="chart-insight" id="chartInsight"></div>
+          </div>
+
+          <div class="card chart-card">
+            <div class="card-head">
+              <div>
+                <h2>Resumo da aferição</h2>
+                <p>Indicadores do ensaio selecionado.</p>
+              </div>
+            </div>
+            <div id="chartSummary" class="chart-summary"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================ HISTÓRICO ============================ -->
+      <section class="view" id="view-historico">
+        <div class="page-intro">
+          <div>
+            <span class="eyebrow">Arquivo técnico</span>
+            <h2>Histórico de aferições</h2>
+            <p>Consulte relatórios por TAG, setor, data ou resultado e recupere o arquivo original.</p>
+          </div>
+          <div class="intro-actions">
+            <button class="btn btn-ghost" id="btnExportHistory" type="button">Exportar histórico CSV</button>
+            <button class="btn btn-primary" id="btnImportHistory" type="button">Importar relatório</button>
+          </div>
+        </div>
+
+        <div class="history-summary" id="historySummary"></div>
+
+        <div class="card filter-card">
+          <div class="history-filters">
+            <label class="search-field">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4" stroke-linecap="round"/></svg>
+              <input id="historySearch" type="search" placeholder="Buscar TAG, descrição, setor ou série…" autocomplete="off">
+            </label>
+            <label class="compact-field">
+              <span>Resultado</span>
+              <select id="historyStatus">
+                <option value="all">Todos</option>
+                <option value="conforme">Conformes</option>
+                <option value="nao_conforme">Não conformes</option>
+              </select>
+            </label>
+            <label class="compact-field">
+              <span>Período</span>
+              <select id="historyPeriod">
+                <option value="all">Todo o histórico</option>
+                <option value="365">Últimos 12 meses</option>
+                <option value="90">Últimos 90 dias</option>
+                <option value="30">Últimos 30 dias</option>
+              </select>
+            </label>
+            <button class="btn btn-ghost btn-small" id="btnClearHistoryFilters" type="button">Limpar filtros</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>Relatórios armazenados</h2>
+              <p id="historyCount">—</p>
+            </div>
+            <span class="badge badge-soft" id="historyTagCount">—</span>
+          </div>
+          <div id="historyTable"></div>
+        </div>
+      </section>
+
+      <!-- ============================ RELATÓRIOS ============================ -->
+      <section class="view" id="view-relatorio">
+        <div class="page-intro">
+          <div>
+            <span class="eyebrow">Emissão de documento</span>
+            <h2>Relatório de análise de calibração</h2>
+            <p>Documento consolidado com identificação, resultados, desvios, gráficos e conclusão técnica.</p>
+          </div>
+          <label class="compact-field select-record report-select-wrap">
+            <span>Aferição do relatório</span>
+            <select id="reportRecordSelect" class="js-record-select"></select>
+          </label>
+        </div>
+
+        <div class="report-toolbar">
+          <div class="toolbar-group">
+            <button class="btn btn-primary" id="btnExportPdf" type="button">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 3h7l4 4v14H7z" stroke-linejoin="round"/><path d="M14 3v5h4M9 16h6M9 12h2" stroke-linecap="round"/></svg>
+              Exportar PDF
+            </button>
+            <button class="btn btn-ghost" id="btnPrint" type="button">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 8V3h10v5M7 17H4V9h16v8h-3" stroke-linejoin="round"/><path d="M7 14h10v7H7z" stroke-linejoin="round"/></svg>
+              Imprimir
+            </button>
+            <button class="btn btn-ghost" id="btnExportReportCsv" type="button">Exportar CSV</button>
+          </div>
+          
+        </div>
+        <p class="report-tip">O PDF é gerado localmente com o layout A4. Na impressão, escolha “Salvar como PDF”, papel A4 e margens “Padrão”.</p>
+        <div class="report-paper" id="report-paper"></div>
+      </section>
+      <section class="view" id="view-laboratorio"></section>
+    </main>
+  </div>
+</div>
+
+<div class="toast-stack" id="toastStack" aria-live="polite"></div>
+<pre id="selftest" hidden></pre>
+<dialog id="ta-help-dialog" class="ta-help-dialog" aria-labelledby="ta-help-title"><h2 id="ta-help-title">Ajuda</h2></dialog>
+
+<script src="assets/vendor/pdf.min.js"></script>
+<script src="assets/vendor/chart.umd.min.js"></script>
+<script src="assets/vendor/html2pdf.bundle.min.js"></script>
+<script src="assets/js/core.js"></script>
+<script src="assets/js/manual-core.js"></script>
+<script src="assets/js/presys-import.js"></script>
+<script src="assets/js/manual-store.js"></script>
+<script src="assets/js/charts.js"></script>
+<script src="assets/js/app.js"></script>
+<script src="assets/js/ajuda.js"></script>
+<script src="assets/js/manual-ui.js"></script>
+</body>
+</html>

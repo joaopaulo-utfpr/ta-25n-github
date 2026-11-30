@@ -1,0 +1,12 @@
+﻿TAG: TESTE-CSV-07
+DATA: 16/11/2026
+FAIXA CALIBRADA: -20 a 20 °C
+TOLERÂNCIA: 0,2 °C
+PROCEDIMENTO: TESTE DE SOFTWARE - DADOS FICTÍCIOS
+RELATÓRIO: EXEMPLO-FICTICIO-TESTE-CSV-07
+Ponto;Sentido;Referência (°C);Indicado (°C);Nominal;Crit. Aceit.;Erro original
+1;Descida;20,0000;20,0500;;;
+2;Descida;10,0000;10,0400;;;
+3;Descida;0,0000;0,0300;;;
+4;Descida;-10,0000;-10,0200;;;
+5;Descida;-20,0000;-20,0500;;;
